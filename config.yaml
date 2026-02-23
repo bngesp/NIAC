@@ -1,0 +1,6 @@
+simulation:
+  num_agents: 3
+  episodes: 10
+  communication_rounds: 2
+  latent_dim: 128
+  seed: 123
