@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import argparse
+import logging
 import sys
 import time
 from pathlib import Path
 from typing import Any, Dict
 
 from niac_prototype.environment.number_game import NumberGameModel
+from niac_prototype.core import USING_MESA_STUB
 from niac_prototype.utils.metrics import EpisodeMetrics, MetricsSink
 
 DEFAULT_CONFIG: Dict[str, Any] = {
@@ -17,6 +19,8 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "latent_dim": 128,
     "seed": 42,
 }
+
+logger = logging.getLogger("niac.simulation")
 
 
 def load_config(path: Path | None) -> Dict[str, Any]:
@@ -39,6 +43,13 @@ def simulate_variant(mode: str, config: Dict[str, Any]) -> MetricsSink:
     seed = config.get("seed")
     for episode_idx in range(config["episodes"]):
         episode_seed = None if seed is None else seed + episode_idx
+        logger.info(
+            "Début épisode %d/%d mode=%s seed=%s",
+            episode_idx + 1,
+            config["episodes"],
+            mode,
+            episode_seed,
+        )
         model = NumberGameModel(
             num_agents=config["num_agents"],
             mode=mode,
@@ -73,6 +84,14 @@ def simulate_variant(mode: str, config: Dict[str, Any]) -> MetricsSink:
                 notes={"true_sum": model.true_sum(), "guesses": len(guesses)},
             )
         )
+        logger.info(
+            "Fin épisode %d mode=%s success=%s guesses=%d true_sum=%d",
+            episode_idx + 1,
+            mode,
+            success,
+            len(guesses),
+            model.true_sum(),
+        )
     return metrics
 
 
@@ -87,17 +106,29 @@ def main() -> None:
     )
     args = parser.parse_args()
     config = load_config(args.config)
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    )
+    logger.info(
+        "Configuration chargée: %s (Mesa stub=%s)",
+        {**config, "mode": args.mode},
+        USING_MESA_STUB,
+    )
 
     variants = [args.mode] if args.mode != "both" else ["text", "neural"]
     for variant in variants:
+        logger.info("---- Simulation mode %s ----", variant)
         metrics = simulate_variant(variant, config)
         summary = metrics.summary()
         print(f"=== Résultats mode {variant} ===")
         if summary:
             for key, value in summary.items():
                 print(f"{key}: {value}")
+            logger.info("Synthèse mode %s: %s", variant, summary)
         else:
             print("Aucune donnée collectée.")
+            logger.warning("Aucune donnée collectée pour le mode %s", variant)
 
 
 if __name__ == "__main__":

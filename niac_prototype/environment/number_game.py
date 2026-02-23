@@ -1,20 +1,25 @@
 """Mesa environment for the NIAC number-sum task."""
 from __future__ import annotations
 
+import logging
 import math
 import random
 from typing import Dict, Iterable, List, Optional, Tuple
 
 try:
     from mesa import Model  # type: ignore
-    from mesa.time import BaseScheduler  # type: ignore
+    from mesa.time import RandomActivation  # type: ignore
+    _USING_MESA_STUB = False
 except ImportError:  # pragma: no cover - fallback without Mesa
-    from niac_prototype.core.mesa_stub import Model, BaseScheduler  # type: ignore
+    from niac_prototype.core.mesa_stub import Model, RandomActivation  # type: ignore
+    _USING_MESA_STUB = True
 
 from niac_prototype.agents.base_agent import AgentDecision, BaseNIACAgent
 from niac_prototype.agents.neural_agent import NeuralAgent
 from niac_prototype.agents.text_agent import TextAgent
 from niac_prototype.communication.neural_channel import NeuralChannel
+
+logger = logging.getLogger(__name__)
 
 
 class NumberGameModel(Model):
@@ -30,12 +35,19 @@ class NumberGameModel(Model):
         self.num_agents = num_agents
         self.random = random.Random(seed)
         self.channel = NeuralChannel(dim_latent=latent_dim)
-        self.schedule = BaseScheduler(self)
+        self.schedule = RandomActivation(self)
         self.mode = mode
         self.latent_registry: List[Tuple[List[float], int]] = []
         self.current_numbers: List[int] = []
         self.current_guesses: Dict[int, int] = {}
         self.episode_over: bool = False
+        logger.info(
+            "Initialisation NumberGameModel mode=%s agents=%d latent_dim=%d stub=%s",
+            self.mode,
+            self.num_agents,
+            latent_dim,
+            _USING_MESA_STUB,
+        )
         self._init_agents()
         self.reset_episode()
 
@@ -56,6 +68,7 @@ class NumberGameModel(Model):
         self.latent_registry.clear()
         self.episode_over = False
         self.channel.reset()
+        logger.debug("Nouvelle épisode: numbers=%s mode=%s", self.current_numbers, self.mode)
 
     def step(self) -> None:
         if self.episode_over:
@@ -74,6 +87,9 @@ class NumberGameModel(Model):
     def handle_decision(self, agent: BaseNIACAgent, decision: AgentDecision) -> None:
         if decision.action == "guess" and decision.value is not None:
             self.current_guesses[agent.unique_id] = int(decision.value)
+            logger.info(
+                "Agent %s propose %s (mode=%s)", agent.unique_id, decision.value, self.mode
+            )
 
     # --- latent registry --------------------------------------------------
     def register_latent(self, agent_id: int, number: int, latent: Iterable[float]) -> None:

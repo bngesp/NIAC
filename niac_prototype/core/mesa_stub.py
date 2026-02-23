@@ -32,3 +32,8 @@ class BaseScheduler:
     def step(self) -> None:
         for agent in list(self._agents):
             agent.step()
+
+
+# Mesa fournit plusieurs variantes d'activation; pour le stub, RandomActivation
+# est simplement un alias de BaseScheduler.
+RandomActivation = BaseScheduler
