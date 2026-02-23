@@ -6,13 +6,14 @@ import math
 import random
 from typing import Dict, Iterable, List, Optional, Tuple
 
-try:
+from niac_prototype.core import USING_MESA_STUB
+
+if not USING_MESA_STUB:  # pragma: no cover - depends on optional Mesa install
     from mesa import Model  # type: ignore
-    from mesa.time import RandomActivation  # type: ignore
-    _USING_MESA_STUB = False
-except ImportError:  # pragma: no cover - fallback without Mesa
-    from niac_prototype.core.mesa_stub import Model, RandomActivation  # type: ignore
-    _USING_MESA_STUB = True
+else:
+    from niac_prototype.core.mesa_stub import Model  # type: ignore
+
+from niac_prototype.core.mesa_stub import BaseScheduler
 
 from niac_prototype.agents.base_agent import AgentDecision, BaseNIACAgent
 from niac_prototype.agents.neural_agent import NeuralAgent
@@ -35,7 +36,7 @@ class NumberGameModel(Model):
         self.num_agents = num_agents
         self.random = random.Random(seed)
         self.channel = NeuralChannel(dim_latent=latent_dim)
-        self.schedule = RandomActivation(self)
+        self.schedule = BaseScheduler(self)
         self.mode = mode
         self.latent_registry: List[Tuple[List[float], int]] = []
         self.current_numbers: List[int] = []
@@ -46,7 +47,7 @@ class NumberGameModel(Model):
             self.mode,
             self.num_agents,
             latent_dim,
-            _USING_MESA_STUB,
+            USING_MESA_STUB,
         )
         self._init_agents()
         self.reset_episode()

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import math
 import shutil
 import subprocess
@@ -15,6 +16,9 @@ except ImportError:  # pragma: no cover - optional dependency
     SentenceTransformer = None
 
 OLLAMA_BIN = shutil.which("ollama")
+
+logger = logging.getLogger(__name__)
+_FAILED_MODELS: set[str] = set()
 
 
 def query_llm(prompt: str, model: str = "tinyllama", *, temperature: float = 0.0, timeout: int = 60) -> str:
@@ -58,10 +62,18 @@ def get_embedding(text: str, *, model: str = "all-MiniLM-L6-v2", dim: int = 128)
     text = text.strip()
     if not text:
         return [0.0] * dim
-    if SentenceTransformer is not None:
-        transformer = _load_sentence_transformer(model)
-        vector = transformer.encode(text)
-        return _truncate_or_pad(vector.tolist(), dim)
+    if SentenceTransformer is not None and model not in _FAILED_MODELS:
+        try:
+            transformer = _load_sentence_transformer(model)
+            vector = transformer.encode(text)
+            return _truncate_or_pad(vector.tolist(), dim)
+        except Exception as exc:  # pragma: no cover - depends on optional backend
+            _FAILED_MODELS.add(model)
+            logger.warning(
+                "Fallback hash embedding for text (model=%s, reason=%s)",
+                model,
+                exc,
+            )
     # Fallback: hash-based pseudo-embedding
     digest = hashlib.sha256(text.encode("utf-8")).digest()
     floats = [_byte_to_unit_float(byte) for byte in digest]

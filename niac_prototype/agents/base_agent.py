@@ -27,7 +27,11 @@ class BaseNIACAgent(Agent):
     """Mesa agent skeleton shared by text and neural variants."""
 
     def __init__(self, unique_id: int, model: "NIACModel", *, name: Optional[str] = None) -> None:
-        super().__init__(unique_id, model)
+        try:
+            super().__init__(model)
+        except TypeError:
+            super().__init__(unique_id, model)
+        self.unique_id = unique_id
         self.name = name or f"agent-{unique_id}"
         self.last_observation: Optional[Any] = None
         self.last_decision: Optional[AgentDecision] = None
