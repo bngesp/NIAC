@@ -4,7 +4,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Iterable, Optional, Sequence, Union
 
-from mesa import Agent
+try:
+    from mesa import Agent  # type: ignore
+except ImportError:  # pragma: no cover - fallback without Mesa
+    from niac_prototype.core.mesa_stub import Agent  # type: ignore
 
 from niac_prototype.communication.protocols import MessagePayload, TextMessage
 

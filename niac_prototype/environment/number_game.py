@@ -5,8 +5,11 @@ import math
 import random
 from typing import Dict, Iterable, List, Optional, Tuple
 
-from mesa import Model
-from mesa.time import BaseScheduler
+try:
+    from mesa import Model  # type: ignore
+    from mesa.time import BaseScheduler  # type: ignore
+except ImportError:  # pragma: no cover - fallback without Mesa
+    from niac_prototype.core.mesa_stub import Model, BaseScheduler  # type: ignore
 
 from niac_prototype.agents.base_agent import AgentDecision, BaseNIACAgent
 from niac_prototype.agents.neural_agent import NeuralAgent

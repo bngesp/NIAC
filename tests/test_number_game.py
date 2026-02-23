@@ -3,8 +3,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))
-import pytest
-pytest.importorskip("mesa")
 from niac_prototype.environment.number_game import NumberGameModel
 
 
