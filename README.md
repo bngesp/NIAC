@@ -24,10 +24,14 @@ config.yaml           # Paramètres par défaut
 ## Utilisation
 
 ```bash
+# Exécution simple
 python run_simulation.py --config config.yaml --mode both
+
+# Générer des graphiques et un rapport détaillé (nécessite matplotlib)
+python run_simulation.py --mode both --plot --json --output-dir reports
 ```
 
-Le script exécute les variantes texte et neurale sur plusieurs épisodes et affiche une synthèse (taux de succès, messages, latence).
+Le script exécute les variantes texte et neurale sur plusieurs épisodes, affiche une synthèse (taux de succès, messages, latence), et peut maintenant produire un graphique comparatif (`reports/niac_metrics_<timestamp>.png`) ainsi qu'un rapport JSON complet.
 
 ## Étapes suivantes
 
