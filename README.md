@@ -1,4 +1,4 @@
-# NIAC Prototype
+# NIAC (Neural Inter-Agent Communication) Prototype
 
 Prototype local simulant pour explorer la communication neuronale entre agents LLM.
 
